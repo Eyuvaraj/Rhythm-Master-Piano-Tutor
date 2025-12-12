@@ -1,0 +1,5 @@
+{
+  "name": "Rhythm Master Piano Tutor",
+  "description": "A professional rhythm training application for piano. Features generative sheet music (MusicXML), audio playback, falling note visualization, and MIDI support.",
+  "requestFramePermissions": []
+}
