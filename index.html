@@ -6,6 +6,10 @@
     <title>Rhythm Master Piano Tutor</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+      // Polyfills for Node.js globals that some libraries might expect
+      window.process = { env: { NODE_ENV: 'development' } };
+      window.global = window;
+
       tailwind.config = {
         theme: {
           extend: {
@@ -27,19 +31,31 @@
         }
       }
     </script>
-  <script type="importmap">
-{
-  "imports": {
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "react": "https://esm.sh/react@^19.2.3",
-    "tone": "https://esm.sh/tone@^15.1.22",
-    "opensheetmusicdisplay": "https://esm.sh/opensheetmusicdisplay@^1.9.3"
-  }
-}
-</script>
-</head>
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react/": "https://esm.sh/react@18.2.0/",
+        "react-dom": "https://esm.sh/react-dom@18.2.0",
+        "react-dom/": "https://esm.sh/react-dom@18.2.0/",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "tone": "https://esm.sh/tone@14.7.77",
+        "opensheetmusicdisplay": "https://esm.sh/opensheetmusicdisplay@1.8.8"
+      }
+    }
+    </script>
+  </head>
   <body class="bg-gray-950 text-white overflow-hidden">
     <div id="root"></div>
+    <!-- Global Error Handler to help debug if it stays blank -->
+    <script>
+      window.addEventListener('error', function(event) {
+        console.error('Global Error:', event.error);
+        const root = document.getElementById('root');
+        if (root && root.innerHTML === '') {
+           root.innerHTML = '<div style="padding: 20px; color: red;"><h1>Application Error</h1><pre>' + event.error + '</pre></div>';
+        }
+      });
+    </script>
   </body>
 </html>

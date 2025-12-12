@@ -11,7 +11,12 @@ class AudioService {
     
     await Tone.start();
     
-    this.synth = new Tone.PolySynth(Tone.Synth, {
+    // Safety check for Tone export compatibility
+    const PolySynthClass = Tone.PolySynth || (Tone as any).default?.PolySynth;
+    const SynthClass = Tone.Synth || (Tone as any).default?.Synth;
+    const ReverbClass = Tone.Reverb || (Tone as any).default?.Reverb;
+
+    this.synth = new PolySynthClass(SynthClass, {
       oscillator: { type: "triangle" },
       envelope: {
         attack: 0.005,
@@ -21,9 +26,10 @@ class AudioService {
       }
     }).toDestination();
     
-    // Add some reverb for "Piano" feel
-    const reverb = new Tone.Reverb(1.5).toDestination();
-    this.synth.connect(reverb);
+    if (ReverbClass) {
+        const reverb = new ReverbClass(1.5).toDestination();
+        this.synth.connect(reverb);
+    }
     
     this.isInitialized = true;
   }
@@ -40,52 +46,7 @@ class AudioService {
 
     Tone.Transport.bpm.value = bpm;
 
-    let currentTime = 0;
-    const events = notes.map((note, index) => {
-      const startTime = currentTime;
-      
-      // Calculate duration in seconds for Tone
-      // Tone uses "4n", "8n" notation, or subdivision numbers
-      // We will use 16th note counting or exact seconds based on BPM
-      
-      // Quarter note = 1.0 duration units in our system
-      // In Tone.js, Quarter note is "4n". 
-      // We can pass time as arithmetic: "0:0:0" bars:quarters:sixteenths
-      
-      // Easier: Convert our duration to specific Tone duration strings
-      // or calculate transport time accumulation
-      
-      let durationStr = '4n';
-      if (note.type === 'eighth') durationStr = '8n';
-      if (note.type === '16th') durationStr = '16n';
-      if (note.type === '32nd') durationStr = '32n';
-      
-      // Handle dots roughly for duration of sound
-      if (note.hasDot) durationStr += '.'; 
-
-      // Accumulate time for next note
-      // 1.0 (quarter) in logic = '4n' in Tone
-      // Tone.Time('4n').toSeconds() varies by BPM, so we rely on Transport time
-      
-      // Let's use numeric accumulation. 
-      // In 4/4, a quarter note is 1 unit.
-      // Tone Transport position can be set in measures.
-      
-      const noteEvent = {
-        time: startTime, // We will compute this properly below
-        note: note.pitch,
-        duration: durationStr,
-        index: index
-      };
-
-      // Add actual duration to cursor
-      currentTime += note.duration * (60 / bpm) * 4; // Seconds? No, let's use Tone's timeline
-      // Actually, let's use notation accumulation logic
-      
-      return noteEvent;
-    });
-
-    // Re-calculate times relative to Transport "0" using Tone.Time
+    // Map notes to events
     let accum = Tone.Time(0);
     const scheduledEvents = notes.map((note, i) => {
         const time = accum;

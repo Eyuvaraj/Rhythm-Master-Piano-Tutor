@@ -14,17 +14,19 @@ const ScoreDisplay: React.FC<ScoreDisplayProps> = ({ musicXml, activeNoteIndex }
   // Initialize OSMD
   useEffect(() => {
     if (!containerRef.current) return;
+    if (!musicXml) return; // Guard against empty XML
 
-    // Cleanup previous instance if necessary (OSMD doesn't strictly require disposal but good practice to clear div)
+    // Cleanup previous content
     containerRef.current.innerHTML = '';
 
     const osmd = new OpenSheetMusicDisplay(containerRef.current, {
       autoResize: true,
       backend: 'svg',
-      drawingParameters: 'compacttight', // Good for single staff/rhythm
+      drawingParameters: 'compacttight', 
       drawTitle: false,
       drawPartNames: false,
       drawComposer: false,
+      drawMetronomeMarks: false, // Cleaner look
     });
 
     osmdRef.current = osmd;
@@ -36,6 +38,10 @@ const ScoreDisplay: React.FC<ScoreDisplayProps> = ({ musicXml, activeNoteIndex }
         setIsReady(true);
       } catch (e) {
         console.error("OSMD Render Error:", e);
+        // If render fails, we don't crash the app, just log it.
+        if (containerRef.current) {
+            containerRef.current.innerHTML = '<div class="text-red-500 text-sm">Error rendering score.</div>';
+        }
       }
     };
 
@@ -47,34 +53,29 @@ const ScoreDisplay: React.FC<ScoreDisplayProps> = ({ musicXml, activeNoteIndex }
   useEffect(() => {
     if (!osmdRef.current || !isReady) return;
     
-    const cursor = osmdRef.current.cursor;
-    
-    if (activeNoteIndex === -1) {
-        cursor.hide();
-        cursor.reset();
-        return;
-    }
+    try {
+        const cursor = osmdRef.current.cursor;
+        
+        if (activeNoteIndex === -1) {
+            cursor.hide();
+            return;
+        }
 
-    cursor.show();
-    
-    // We need to move the cursor to the correct note.
-    // OSMD cursor "next()" moves to next timestamp.
-    // Since we can't easily jump to index without mapping, we reset and step.
-    // Optimization: In a real "bullet proof" app, we'd map timestamps. 
-    // For this size, resetting is safe but inefficient. 
-    // Better: If index > previous, step forward.
-    
-    // Actually, Tone.js callback gives us index.
-    // We will blindly reset and step 'index' times for absolute safety.
-    cursor.reset();
-    for (let i = 0; i < activeNoteIndex; i++) {
-        cursor.next();
+        cursor.show();
+        
+        // Reset and step to current index
+        cursor.reset();
+        for (let i = 0; i < activeNoteIndex; i++) {
+            cursor.next();
+        }
+    } catch (e) {
+        console.warn("Cursor update failed", e);
     }
     
   }, [activeNoteIndex, isReady]);
 
   return (
-    <div className="w-full bg-white rounded-xl p-4 overflow-hidden min-h-[300px] flex items-center justify-center">
+    <div className="w-full bg-white rounded-xl p-4 overflow-hidden min-h-[200px] flex items-center justify-center">
       <div ref={containerRef} className="w-full" />
     </div>
   );
