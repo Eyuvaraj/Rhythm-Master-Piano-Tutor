@@ -3,12 +3,13 @@ import Controls from './components/Controls';
 import ScoreDisplay from './components/ScoreDisplay';
 import Visualizer from './components/Visualizer';
 import { audioService } from './services/audioService';
-import { buildMusicXML, generateMeasure, isCompound } from './services/xmlBuilder';
-import { SIMPLE_METER_CELLS, COMPOUND_METER_CELLS } from './constants';
-import { TimeSignature, NoteDefinition } from './types';
+import { buildMusicXML } from './services/xmlBuilder';
+import { generateRhythmPattern } from './services/rhythmGenerator';
+import { TimeSignature, NoteDefinition, Difficulty } from './types';
 
 function App() {
   const [timeSig, setTimeSig] = useState<TimeSignature>('4/4');
+  const [difficulty, setDifficulty] = useState<Difficulty>(2);
   const [bpm, setBpm] = useState(80);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentXml, setCurrentXml] = useState('');
@@ -32,13 +33,9 @@ function App() {
     }
   }, []);
 
-  // Generate a new rhythm pattern
+  // Generate a new rhythm pattern using the Math Engine
   const generateNewPattern = useCallback(() => {
-    const isComp = isCompound(timeSig);
-    const pool = isComp ? COMPOUND_METER_CELLS : SIMPLE_METER_CELLS;
-    
-    // Generate notes
-    const notes = generateMeasure(timeSig, pool);
+    const notes = generateRhythmPattern(timeSig, difficulty);
     setCurrentNotes(notes);
     
     // Build XML
@@ -48,19 +45,18 @@ function App() {
     // If playing, restart with new pattern
     if (isPlaying) {
       audioService.stop();
-      // Small timeout to allow state to settle before rescheduling
       setTimeout(() => {
          audioService.schedulePattern(notes, bpm, (idx) => setActiveNoteIdx(idx));
          audioService.play();
       }, 50);
     }
-  }, [timeSig, isPlaying, bpm]);
+  }, [timeSig, difficulty, isPlaying, bpm]);
 
   // Initial Generation
   useEffect(() => {
     generateNewPattern();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeSig]); // Only on timeSig change, not on every render
+  }, [timeSig, difficulty]);
 
   const togglePlay = async () => {
     if (isPlaying) {
@@ -89,6 +85,8 @@ function App() {
         <Controls 
             timeSig={timeSig}
             setTimeSig={setTimeSig}
+            difficulty={difficulty}
+            setDifficulty={setDifficulty}
             bpm={bpm}
             setBpm={setBpm}
             isPlaying={isPlaying}
@@ -105,7 +103,7 @@ function App() {
             {/* Header */}
             <div className="text-center space-y-2">
                 <h2 className="text-3xl font-light tracking-tight">Rhythm Practice</h2>
-                <p className="text-gray-400">Read the pattern on the staff, listen to the timing, and visualize the beat.</p>
+                <p className="text-gray-400">Math-generated rhythmic permutations. Level {difficulty}.</p>
             </div>
 
             {/* Score Area */}

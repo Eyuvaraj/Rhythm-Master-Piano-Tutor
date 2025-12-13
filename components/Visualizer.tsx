@@ -21,7 +21,7 @@ interface FallingNote {
 const Visualizer: React.FC<VisualizerProps> = ({ notes, activeNoteIndex, isPlaying, bpm }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fallingNotes, setFallingNotes] = useState<FallingNote[]>([]);
-  const requestRef = useRef<number>();
+  const requestRef = useRef<number | null>(null);
   
   // Initialize falling notes based on score
   useEffect(() => {

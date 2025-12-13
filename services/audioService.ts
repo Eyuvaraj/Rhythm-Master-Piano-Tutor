@@ -47,11 +47,14 @@ class AudioService {
     Tone.Transport.bpm.value = bpm;
 
     // Map notes to events
-    let accum = Tone.Time(0);
-    const scheduledEvents = notes.map((note, i) => {
+    // We use seconds for accumulation to avoid strict TimeClass type issues
+    let accum = 0;
+    const scheduledEvents: any[] = [];
+
+    notes.forEach((note, i) => {
         const time = accum;
         
-        // Compute next accumulator
+        // Compute duration string
         let t = '4n';
         switch(note.type) {
             case 'whole': t = '1n'; break;
@@ -63,17 +66,20 @@ class AudioService {
         }
         if (note.hasDot) t += '.';
         
-        accum = Tone.Time(accum).add(Tone.Time(t));
+        // Calculate duration in seconds for accurate accumulation
+        const durationSeconds = Tone.Time(t).toSeconds();
         
-        return {
+        scheduledEvents.push({
             time, 
             pitch: note.pitch, 
             duration: t,
             idx: i
-        };
+        });
+
+        accum += durationSeconds;
     });
 
-    this.part = new Tone.Part((time, value) => {
+    this.part = new Tone.Part((time, value: any) => {
       if (this.synth) {
           this.synth.triggerAttackRelease(value.pitch, value.duration, time);
       }
