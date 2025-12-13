@@ -13,12 +13,11 @@ const D = {
   SIXTEENTH: 0.25
 };
 
-// --- Helper: Note Builder ---
+// --- Note Builder ---
 const note = (duration: number): NoteDefinition => {
   let type = 'quarter';
   let hasDot = false;
 
-  // Exact map for common values
   if (Math.abs(duration - D.WHOLE) < 0.01) type = 'whole';
   else if (Math.abs(duration - D.DOTTED_HALF) < 0.01) { type = 'half'; hasDot = true; }
   else if (Math.abs(duration - D.HALF) < 0.01) type = 'half';
@@ -37,137 +36,120 @@ const note = (duration: number): NoteDefinition => {
   };
 };
 
-// --- Helper: Pattern Builder ---
-// Takes a list of durations and returns NoteDefinition[]
 const p = (...durations: number[]) => durations.map(d => note(d));
 
+// --- STANDARD RHYTHM LIBRARY ---
+// Based on common percussion rudiments and standard piano repertoire motifs.
 
-// --- PATTERN LIBRARY ---
-// Organized by Meter -> Difficulty -> List of Patterns
-
-const COMMON_PATTERNS: Record<string, Record<number, NoteDefinition[][]>> = {
-  '4/4': {
-    1: [ // Whole & Half
-      p(D.WHOLE),
-      p(D.HALF, D.HALF),
-      p(D.HALF, D.HALF) // Weighted to appear more often
-    ],
-    2: [ // Quarters
-      p(D.QUARTER, D.QUARTER, D.QUARTER, D.QUARTER),
-      p(D.HALF, D.QUARTER, D.QUARTER),
-      p(D.QUARTER, D.QUARTER, D.HALF),
-      p(D.QUARTER, D.HALF, D.QUARTER), // Syncopation lite
-      p(D.DOTTED_HALF, D.QUARTER),
-      p(D.QUARTER, D.DOTTED_HALF)
-    ],
-    3: [ // Eighths
-      p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER, D.EIGHTH, D.EIGHTH),
-      p(D.EIGHTH, D.EIGHTH, D.QUARTER, D.QUARTER, D.QUARTER),
-      p(D.DOTTED_QUARTER, D.EIGHTH, D.HALF),
-      p(D.HALF, D.DOTTED_QUARTER, D.EIGHTH),
-      p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.HALF),
-      p(D.QUARTER, D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER)
-    ],
-    4: [ // 16ths & Complex
-      p(D.QUARTER, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.HALF), // Q, 4-16s, H
-      p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.QUARTER, D.QUARTER, D.QUARTER), // Galop
-      p(D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER, D.QUARTER, D.QUARTER),
-      p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER)
-    ]
-  },
-  '3/4': {
-    1: [
-      p(D.DOTTED_HALF),
-      p(D.HALF, D.QUARTER),
-      p(D.QUARTER, D.HALF)
-    ],
-    2: [
-      p(D.QUARTER, D.QUARTER, D.QUARTER),
-      p(D.HALF, D.QUARTER),
-      p(D.QUARTER, D.HALF)
-    ],
-    3: [
-      p(D.EIGHTH, D.EIGHTH, D.QUARTER, D.QUARTER),
-      p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER),
-      p(D.DOTTED_QUARTER, D.EIGHTH, D.QUARTER),
-      p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.QUARTER)
-    ],
-    4: [
-      p(D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER, D.QUARTER),
-      p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.QUARTER, D.QUARTER),
-      p(D.QUARTER, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER)
-    ]
-  },
-  '2/4': {
-    1: [ p(D.HALF) ],
-    2: [ p(D.QUARTER, D.QUARTER) ],
-    3: [ 
-        p(D.EIGHTH, D.EIGHTH, D.QUARTER),
-        p(D.QUARTER, D.EIGHTH, D.EIGHTH),
-        p(D.DOTTED_QUARTER, D.EIGHTH)
-    ],
-    4: [
-        p(D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER),
-        p(D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER),
-        p(D.QUARTER, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH)
-    ]
-  },
-  // Compound Meters (Beats are Dotted Quarters = 1.5)
-  '6/8': {
-    1: [ p(D.DOTTED_HALF), p(D.DOTTED_QUARTER, D.DOTTED_QUARTER) ],
-    2: [
-        p(D.QUARTER, D.EIGHTH, D.DOTTED_QUARTER),
-        p(D.DOTTED_QUARTER, D.QUARTER, D.EIGHTH),
-        p(D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH) // 1 2-and 1 2-and
-    ],
-    3: [
-        p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.DOTTED_QUARTER),
-        p(D.DOTTED_QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH),
-        p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH),
-        p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH)
-    ],
-    4: [
-        p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.EIGHTH, D.DOTTED_QUARTER), // Siciliana rhythm
-        p(D.QUARTER, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.EIGHTH)
-    ]
-  }
+const PATTERNS_4_4 = {
+  1: [ // FUNDAMENTALS
+    p(D.WHOLE),                                 // The "Football"
+    p(D.HALF, D.HALF),                          // Basic Pulse
+    p(D.HALF, D.QUARTER, D.QUARTER),            // Half-Time feel variation
+    p(D.QUARTER, D.QUARTER, D.HALF),            // "1, 2, 3..."
+  ],
+  2: [ // QUARTER NOTE GROOVES
+    p(D.QUARTER, D.QUARTER, D.QUARTER, D.QUARTER), // "Four on the Floor"
+    p(D.DOTTED_HALF, D.QUARTER),                // "Wait for it..." (Upbeat anticipation)
+    p(D.QUARTER, D.DOTTED_HALF),                // Downbeat accent
+    p(D.QUARTER, D.HALF, D.QUARTER),            // Syncopated Half
+    p(D.HALF, D.QUARTER, D.QUARTER),            // Standard Ballad Left Hand
+  ],
+  3: [ // EIGHTH NOTE FLOW (ROCK/POP)
+    p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH), // "Motor" / Straight 8s
+    p(D.QUARTER, D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER), // "1, 2, 3-and 4" (Common Rock)
+    p(D.EIGHTH, D.EIGHTH, D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER), // "1-and 2, 3-and 4"
+    p(D.DOTTED_QUARTER, D.EIGHTH, D.HALF),      // "Charleston" rhythm (simplified)
+    p(D.HALF, D.DOTTED_QUARTER, D.EIGHTH),      // "Anticipation"
+    p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER, D.EIGHTH, D.EIGHTH), // "1, 2-and 3, 4-and"
+  ],
+  4: [ // 16THS & SYNCOPATION (FUNK/LATIN)
+    p(D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.QUARTER), // "Tresillo" (3-3-2 Clave base)
+    p(D.QUARTER, D.DOTTED_QUARTER, D.DOTTED_QUARTER), // "Reverse Tresillo"
+    p(D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER, D.QUARTER, D.QUARTER), // "Gallop" (1-and-a 2 3 4)
+    p(D.QUARTER, D.QUARTER, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER), // "Paradiddle" fill
+    p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.QUARTER, D.QUARTER, D.QUARTER), // "March" / "Skip"
+    p(D.SIXTEENTH, D.SIXTEENTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.QUARTER, D.EIGHTH), // Complex Funk Line
+  ]
 };
 
-// Aliases for other meters to reuse patterns
-COMMON_PATTERNS['9/8'] = {
-    1: [ p(D.DOTTED_HALF, D.DOTTED_QUARTER) ],
-    2: [ p(D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.DOTTED_QUARTER) ],
-    3: [ p(D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH) ],
-    4: [ p(D.DOTTED_QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.EIGHTH) ]
+const PATTERNS_3_4 = {
+  1: [
+    p(D.DOTTED_HALF),
+    p(D.HALF, D.QUARTER),
+    p(D.QUARTER, D.HALF),
+  ],
+  2: [ // WALTZ
+    p(D.QUARTER, D.QUARTER, D.QUARTER),         // "Oom-Pah-Pah"
+    p(D.HALF, D.QUARTER),
+    p(D.QUARTER, D.HALF),
+  ],
+  3: [ // MINUET / ALLEMAND
+    p(D.EIGHTH, D.EIGHTH, D.QUARTER, D.QUARTER), // Running start
+    p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER),
+    p(D.QUARTER, D.QUARTER, D.EIGHTH, D.EIGHTH),
+    p(D.DOTTED_QUARTER, D.EIGHTH, D.QUARTER),
+  ],
+  4: [
+    p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.QUARTER, D.QUARTER), // Mazurka feel
+    p(D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER, D.QUARTER),
+  ]
 };
 
-COMMON_PATTERNS['12/8'] = {
-    1: [ p(D.DOTTED_HALF, D.DOTTED_HALF) ],
-    2: [ p(D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.DOTTED_QUARTER) ],
-    3: [ p(D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH) ],
-    4: [ p(D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH) ]
+const PATTERNS_2_4 = {
+  1: [ p(D.HALF) ],
+  2: [ // POLKA / MARCH
+    p(D.QUARTER, D.QUARTER),
+    p(D.DOTTED_QUARTER, D.EIGHTH),
+  ],
+  3: [
+    p(D.EIGHTH, D.EIGHTH, D.QUARTER),
+    p(D.QUARTER, D.EIGHTH, D.EIGHTH), // "Galop"
+    p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH),
+  ],
+  4: [
+    p(D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER),
+    p(D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER),
+  ]
 };
 
+const PATTERNS_6_8 = {
+  1: [ p(D.DOTTED_HALF) ],
+  2: [ // JIGS & SHUFFLES
+    p(D.DOTTED_QUARTER, D.DOTTED_QUARTER),      // Two big beats
+    p(D.QUARTER, D.EIGHTH, D.DOTTED_QUARTER),   // "Humpty Dumpty"
+  ],
+  3: [
+    p(D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH), // Standard Jig
+    p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.DOTTED_QUARTER),
+  ],
+  4: [
+    p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.EIGHTH, D.DOTTED_QUARTER), // Siciliana
+    p(D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.DOTTED_QUARTER) // Flurry
+  ]
+};
+
+// Map strict types to the library
+const LIBRARY: Record<string, Record<number, NoteDefinition[][]>> = {
+  '4/4': PATTERNS_4_4,
+  '3/4': PATTERNS_3_4,
+  '2/4': PATTERNS_2_4,
+  '6/8': PATTERNS_6_8,
+  // Reuse 6/8 patterns for other compound meters with slight repetition logic if needed,
+  // but for now we fallback to 6/8 or generic if chosen.
+  '9/8': PATTERNS_6_8, 
+  '12/8': PATTERNS_6_8 
+};
 
 export const generateRhythmPattern = (timeSig: TimeSignature, level: Difficulty): NoteDefinition[] => {
-  const patternsForMeter = COMMON_PATTERNS[timeSig];
+  const bank = LIBRARY[timeSig] || LIBRARY['4/4'];
   
-  if (!patternsForMeter) {
-    // Fallback if meter not defined (shouldn't happen with strict types)
-    return [note(1)]; 
-  }
+  // Graceful fallback for levels
+  const patterns = bank[level] || bank[2] || bank[1];
 
-  // Get patterns for this level
-  let available = patternsForMeter[level];
-  
-  // If no patterns for this specific level (e.g. Expert in 12/8), fallback to previous level
-  if (!available || available.length === 0) {
-      available = patternsForMeter[level - 1] || patternsForMeter[1];
-  }
+  // Random Selection
+  const selection = patterns[Math.floor(Math.random() * patterns.length)];
 
-  // Pick random
-  const chosen = available[Math.floor(Math.random() * available.length)];
-  
-  // Return a copy to avoid mutation issues
-  return [...chosen];
+  // Create deep copy to avoid mutation reference issues
+  return selection.map(n => ({...n}));
 };
