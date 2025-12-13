@@ -15,25 +15,8 @@ function App() {
   const [currentXml, setCurrentXml] = useState('');
   const [currentNotes, setCurrentNotes] = useState<NoteDefinition[]>([]);
   const [activeNoteIdx, setActiveNoteIdx] = useState(-1);
-  const [midiStatus, setMidiStatus] = useState('disconnected');
 
-  // Initialize Audio & MIDI
-  useEffect(() => {
-    // Basic WebMIDI setup
-    if (navigator.requestMIDIAccess) {
-      navigator.requestMIDIAccess().then(
-        (midi) => {
-          setMidiStatus(midi.inputs.size > 0 ? 'connected' : 'idle');
-          midi.onstatechange = () => {
-             setMidiStatus(midi.inputs.size > 0 ? 'connected' : 'idle');
-          };
-        },
-        () => setMidiStatus('error')
-      );
-    }
-  }, []);
-
-  // Generate a new rhythm pattern using the Math Engine
+  // Generate a new rhythm pattern from Library
   const generateNewPattern = useCallback(() => {
     const notes = generateRhythmPattern(timeSig, difficulty);
     setCurrentNotes(notes);
@@ -92,7 +75,6 @@ function App() {
             isPlaying={isPlaying}
             onPlayToggle={togglePlay}
             onGenerate={generateNewPattern}
-            midiStatus={midiStatus}
         />
       </div>
 
@@ -103,7 +85,7 @@ function App() {
             {/* Header */}
             <div className="text-center space-y-2">
                 <h2 className="text-3xl font-light tracking-tight">Rhythm Practice</h2>
-                <p className="text-gray-400">Math-generated rhythmic permutations. Level {difficulty}.</p>
+                <p className="text-gray-400">Library-based rhythmic training. Level {difficulty}.</p>
             </div>
 
             {/* Score Area */}

@@ -21,10 +21,3 @@ export interface GeneratedScore {
   notes: NoteDefinition[];
   totalBeats: number;
 }
-
-export interface MidiDevice {
-  id: string;
-  name: string;
-  manufacturer?: string;
-  state: string;
-}

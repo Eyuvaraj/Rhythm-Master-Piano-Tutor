@@ -1,7 +1,7 @@
 import { TimeSignature, NoteDefinition, Difficulty } from '../types';
 import { PITCH_TREBLE } from '../constants';
 
-// Duration Constants (Quarter Note = 1.0)
+// --- Duration Constants ---
 const D = {
   WHOLE: 4.0,
   DOTTED_HALF: 3.0,
@@ -13,140 +13,161 @@ const D = {
   SIXTEENTH: 0.25
 };
 
-// Maps durations to NoteDefinition properties
-const NOTE_TYPES: Record<string, { type: string, hasDot: boolean }> = {
-  [D.WHOLE]: { type: 'whole', hasDot: false },
-  [D.DOTTED_HALF]: { type: 'half', hasDot: true },
-  [D.HALF]: { type: 'half', hasDot: false },
-  [D.DOTTED_QUARTER]: { type: 'quarter', hasDot: true },
-  [D.QUARTER]: { type: 'quarter', hasDot: false },
-  [D.DOTTED_EIGHTH]: { type: 'eighth', hasDot: true },
-  [D.EIGHTH]: { type: 'eighth', hasDot: false },
-  [D.SIXTEENTH]: { type: '16th', hasDot: false },
+// --- Helper: Note Builder ---
+const note = (duration: number): NoteDefinition => {
+  let type = 'quarter';
+  let hasDot = false;
+
+  // Exact map for common values
+  if (Math.abs(duration - D.WHOLE) < 0.01) type = 'whole';
+  else if (Math.abs(duration - D.DOTTED_HALF) < 0.01) { type = 'half'; hasDot = true; }
+  else if (Math.abs(duration - D.HALF) < 0.01) type = 'half';
+  else if (Math.abs(duration - D.DOTTED_QUARTER) < 0.01) { type = 'quarter'; hasDot = true; }
+  else if (Math.abs(duration - D.QUARTER) < 0.01) type = 'quarter';
+  else if (Math.abs(duration - D.DOTTED_EIGHTH) < 0.01) { type = 'eighth'; hasDot = true; }
+  else if (Math.abs(duration - D.EIGHTH) < 0.01) type = 'eighth';
+  else if (Math.abs(duration - D.SIXTEENTH) < 0.01) type = '16th';
+
+  return {
+    duration,
+    type,
+    hasDot,
+    isRest: false,
+    pitch: PITCH_TREBLE
+  };
 };
 
-/**
- * MATH CORE: Recursive Composition Generator
- * Finds all permutations of 'allowedValues' that sum up to 'target'.
- */
-const generateCompositions = (target: number, allowedValues: number[]): number[][] => {
-  const result: number[][] = [];
+// --- Helper: Pattern Builder ---
+// Takes a list of durations and returns NoteDefinition[]
+const p = (...durations: number[]) => durations.map(d => note(d));
 
-  function recurse(current: number[], currentSum: number) {
-    // Floating point precision handling
-    if (Math.abs(currentSum - target) < 0.001) {
-      result.push([...current]);
-      return;
-    }
-    if (currentSum > target) return;
 
-    for (const val of allowedValues) {
-      // Optimization: Try largest values first for cleaner recursion order
-      recurse([...current, val], currentSum + val);
-    }
+// --- PATTERN LIBRARY ---
+// Organized by Meter -> Difficulty -> List of Patterns
+
+const COMMON_PATTERNS: Record<string, Record<number, NoteDefinition[][]>> = {
+  '4/4': {
+    1: [ // Whole & Half
+      p(D.WHOLE),
+      p(D.HALF, D.HALF),
+      p(D.HALF, D.HALF) // Weighted to appear more often
+    ],
+    2: [ // Quarters
+      p(D.QUARTER, D.QUARTER, D.QUARTER, D.QUARTER),
+      p(D.HALF, D.QUARTER, D.QUARTER),
+      p(D.QUARTER, D.QUARTER, D.HALF),
+      p(D.QUARTER, D.HALF, D.QUARTER), // Syncopation lite
+      p(D.DOTTED_HALF, D.QUARTER),
+      p(D.QUARTER, D.DOTTED_HALF)
+    ],
+    3: [ // Eighths
+      p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER, D.EIGHTH, D.EIGHTH),
+      p(D.EIGHTH, D.EIGHTH, D.QUARTER, D.QUARTER, D.QUARTER),
+      p(D.DOTTED_QUARTER, D.EIGHTH, D.HALF),
+      p(D.HALF, D.DOTTED_QUARTER, D.EIGHTH),
+      p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.HALF),
+      p(D.QUARTER, D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER)
+    ],
+    4: [ // 16ths & Complex
+      p(D.QUARTER, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.HALF), // Q, 4-16s, H
+      p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.QUARTER, D.QUARTER, D.QUARTER), // Galop
+      p(D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER, D.QUARTER, D.QUARTER),
+      p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER)
+    ]
+  },
+  '3/4': {
+    1: [
+      p(D.DOTTED_HALF),
+      p(D.HALF, D.QUARTER),
+      p(D.QUARTER, D.HALF)
+    ],
+    2: [
+      p(D.QUARTER, D.QUARTER, D.QUARTER),
+      p(D.HALF, D.QUARTER),
+      p(D.QUARTER, D.HALF)
+    ],
+    3: [
+      p(D.EIGHTH, D.EIGHTH, D.QUARTER, D.QUARTER),
+      p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.QUARTER),
+      p(D.DOTTED_QUARTER, D.EIGHTH, D.QUARTER),
+      p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.QUARTER)
+    ],
+    4: [
+      p(D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER, D.QUARTER),
+      p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.QUARTER, D.QUARTER),
+      p(D.QUARTER, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER)
+    ]
+  },
+  '2/4': {
+    1: [ p(D.HALF) ],
+    2: [ p(D.QUARTER, D.QUARTER) ],
+    3: [ 
+        p(D.EIGHTH, D.EIGHTH, D.QUARTER),
+        p(D.QUARTER, D.EIGHTH, D.EIGHTH),
+        p(D.DOTTED_QUARTER, D.EIGHTH)
+    ],
+    4: [
+        p(D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER),
+        p(D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.QUARTER),
+        p(D.QUARTER, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH)
+    ]
+  },
+  // Compound Meters (Beats are Dotted Quarters = 1.5)
+  '6/8': {
+    1: [ p(D.DOTTED_HALF), p(D.DOTTED_QUARTER, D.DOTTED_QUARTER) ],
+    2: [
+        p(D.QUARTER, D.EIGHTH, D.DOTTED_QUARTER),
+        p(D.DOTTED_QUARTER, D.QUARTER, D.EIGHTH),
+        p(D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH) // 1 2-and 1 2-and
+    ],
+    3: [
+        p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.DOTTED_QUARTER),
+        p(D.DOTTED_QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH),
+        p(D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH),
+        p(D.QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH)
+    ],
+    4: [
+        p(D.DOTTED_EIGHTH, D.SIXTEENTH, D.EIGHTH, D.DOTTED_QUARTER), // Siciliana rhythm
+        p(D.QUARTER, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.EIGHTH)
+    ]
   }
-
-  // Sort allowed values descending to favor larger structures first in traversal
-  recurse([], 0);
-  return result;
 };
 
-// --- Config per Difficulty ---
-
-const getSimpleMeterConfig = (level: Difficulty) => {
-  // Allowed durations for Simple Meter (4/4, 2/4)
-  switch (level) {
-    case 1: return [D.WHOLE, D.HALF];
-    case 2: return [D.WHOLE, D.HALF, D.QUARTER];
-    case 3: return [D.WHOLE, D.HALF, D.QUARTER, D.EIGHTH]; // + Eighths
-    case 4: return [D.WHOLE, D.HALF, D.DOTTED_QUARTER, D.QUARTER, D.DOTTED_EIGHTH, D.EIGHTH, D.SIXTEENTH]; // Syncopation
-    default: return [D.QUARTER];
-  }
+// Aliases for other meters to reuse patterns
+COMMON_PATTERNS['9/8'] = {
+    1: [ p(D.DOTTED_HALF, D.DOTTED_QUARTER) ],
+    2: [ p(D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.DOTTED_QUARTER) ],
+    3: [ p(D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH) ],
+    4: [ p(D.DOTTED_QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.SIXTEENTH, D.EIGHTH) ]
 };
 
-const getCompoundMeterConfig = (level: Difficulty) => {
-  // Allowed durations for Compound Meter (6/8, etc)
-  // Base pulse is D.DOTTED_QUARTER (1.5)
-  switch (level) {
-    case 1: return [D.DOTTED_HALF, D.DOTTED_QUARTER];
-    case 2: return [D.DOTTED_HALF, D.DOTTED_QUARTER, D.QUARTER, D.EIGHTH]; // Q+E rhythm
-    case 3: return [D.DOTTED_QUARTER, D.QUARTER, D.EIGHTH]; // More Eighths
-    case 4: return [D.DOTTED_QUARTER, D.QUARTER, D.EIGHTH, D.SIXTEENTH]; 
-    default: return [D.DOTTED_QUARTER];
-  }
+COMMON_PATTERNS['12/8'] = {
+    1: [ p(D.DOTTED_HALF, D.DOTTED_HALF) ],
+    2: [ p(D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.DOTTED_QUARTER) ],
+    3: [ p(D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH, D.QUARTER, D.EIGHTH) ],
+    4: [ p(D.DOTTED_QUARTER, D.DOTTED_QUARTER, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH, D.EIGHTH) ]
 };
+
 
 export const generateRhythmPattern = (timeSig: TimeSignature, level: Difficulty): NoteDefinition[] => {
-  const [beats, beatType] = timeSig.split('/').map(Number);
+  const patternsForMeter = COMMON_PATTERNS[timeSig];
   
-  // 1. Determine Total Duration of the bar
-  let totalDuration = 0;
-  if (beatType === 4) totalDuration = beats;
-  if (beatType === 8) totalDuration = beats * 0.5;
-
-  // 2. Determine Allowed Note Values (The "Alphabet")
-  const isCompound = ['6/8', '9/8', '12/8'].includes(timeSig);
-  let allowed = isCompound ? getCompoundMeterConfig(level) : getSimpleMeterConfig(level);
-
-  // Filter allowed values that are larger than the total measure
-  allowed = allowed.filter(v => v <= totalDuration);
-
-  // 3. Generate All Combinations (Memoized ideally, but calculated on fly here is fast enough for <10 notes)
-  // WARNING: Level 4 with many small notes can explode combinatorially. 
-  // We will perform a constrained generation: 
-  // Instead of generating the WHOLE bar at once for high levels, we generate by Beat Groups to keep it musical and performant.
-  
-  let durations: number[] = [];
-
-  if (level <= 2 || totalDuration <= 2.0) {
-     // Low complexity: Global generation is safe
-     const allPatterns = generateCompositions(totalDuration, allowed);
-     // Pick one random pattern from the valid list
-     durations = allPatterns[Math.floor(Math.random() * allPatterns.length)];
-  } else {
-     // High complexity: Break into beat groups to ensure musicality and performance
-     // E.g. 4/4 -> Generate 4 separate beats (or 2 half-bars)
-     const subGroupSize = isCompound ? 1.5 : 1.0; 
-     let remaining = totalDuration;
-     
-     while (remaining > 0.001) {
-         // Decide size of this chunk (either 1 beat or 2 beats)
-         let chunkSize = subGroupSize;
-         // Sometimes group 2 beats if allowed (e.g. a Half note in a stream of quarters)
-         if (remaining >= subGroupSize * 2 && Math.random() > 0.5) chunkSize = subGroupSize * 2;
-         if (chunkSize > remaining) chunkSize = remaining;
-
-         const chunkAllowed = allowed.filter(v => v <= chunkSize);
-         const chunkPatterns = generateCompositions(chunkSize, chunkAllowed);
-         const chosenChunk = chunkPatterns[Math.floor(Math.random() * chunkPatterns.length)];
-         
-         durations.push(...chosenChunk);
-         remaining -= chunkSize;
-     }
+  if (!patternsForMeter) {
+    // Fallback if meter not defined (shouldn't happen with strict types)
+    return [note(1)]; 
   }
 
-  // 4. Convert Durations to NoteDefinitions
-  return durations.map(dur => {
-    // Find closest matching note type (handling float errors)
-    const match = Object.entries(NOTE_TYPES).find(([val]) => Math.abs(Number(val) - dur) < 0.001);
-    
-    if (match) {
-        return {
-            duration: dur,
-            type: match[1].type,
-            hasDot: match[1].hasDot,
-            isRest: false,
-            pitch: PITCH_TREBLE
-        };
-    } else {
-        // Fallback for weird tuplets if math fails (shouldn't happen with standard list)
-        return {
-            duration: dur,
-            type: 'quarter',
-            hasDot: false,
-            isRest: false,
-            pitch: PITCH_TREBLE
-        };
-    }
-  });
+  // Get patterns for this level
+  let available = patternsForMeter[level];
+  
+  // If no patterns for this specific level (e.g. Expert in 12/8), fallback to previous level
+  if (!available || available.length === 0) {
+      available = patternsForMeter[level - 1] || patternsForMeter[1];
+  }
+
+  // Pick random
+  const chosen = available[Math.floor(Math.random() * available.length)];
+  
+  // Return a copy to avoid mutation issues
+  return [...chosen];
 };

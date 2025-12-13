@@ -11,12 +11,11 @@ interface ControlsProps {
   isPlaying: boolean;
   onPlayToggle: () => void;
   onGenerate: () => void;
-  midiStatus: string;
 }
 
 const Controls: React.FC<ControlsProps> = ({ 
   timeSig, setTimeSig, bpm, setBpm, difficulty, setDifficulty, 
-  isPlaying, onPlayToggle, onGenerate, midiStatus
+  isPlaying, onPlayToggle, onGenerate
 }) => {
   const timeSignatures: TimeSignature[] = ['4/4', '3/4', '2/4', '6/8', '9/8', '12/8'];
 
@@ -26,14 +25,13 @@ const Controls: React.FC<ControlsProps> = ({
         <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-2">
           Rhythm Master
         </h1>
-        <p className="text-gray-400 text-sm">Combinatorial Rhythm Engine</p>
+        <p className="text-gray-400 text-sm">Common Practice Patterns</p>
       </div>
 
       {/* Playback */}
       <div className="bg-gray-800 p-4 rounded-lg space-y-4">
         <div className="flex justify-between items-center mb-2">
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Playback</span>
-            <div className={`h-2 w-2 rounded-full ${midiStatus === 'connected' ? 'bg-green-500' : 'bg-red-500'}`} title={`MIDI: ${midiStatus}`} />
         </div>
         
         <button
@@ -44,7 +42,7 @@ const Controls: React.FC<ControlsProps> = ({
               : 'bg-accent-600 hover:bg-accent-500 text-white shadow-lg shadow-blue-900/50'
           }`}
         >
-          {isPlaying ? 'STOP' : 'PLAY SEQUENCE'}
+          {isPlaying ? 'STOP' : 'PLAY PATTERN'}
         </button>
 
         <div>
@@ -65,7 +63,7 @@ const Controls: React.FC<ControlsProps> = ({
 
       {/* Generator Settings */}
       <div className="space-y-4">
-         <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Theory Settings</span>
+         <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Pattern Settings</span>
          
          {/* Time Sig */}
          <div>
@@ -89,7 +87,7 @@ const Controls: React.FC<ControlsProps> = ({
 
          {/* Difficulty Level */}
          <div>
-            <label className="block text-sm text-gray-300 mb-2">Subdivision Level</label>
+            <label className="block text-sm text-gray-300 mb-2">Complexity Level</label>
             <div className="flex gap-2">
                 {[1, 2, 3, 4].map(lvl => (
                     <button
@@ -101,15 +99,15 @@ const Controls: React.FC<ControlsProps> = ({
                             : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-500'
                         }`}
                     >
-                        {lvl === 1 ? 'Whl' : lvl === 2 ? 'Qtr' : lvl === 3 ? '8th' : '16th'}
+                        {lvl === 1 ? '1' : lvl === 2 ? '2' : lvl === 3 ? '3' : '4'}
                     </button>
                 ))}
             </div>
-            <p className="text-xs text-gray-500 mt-2">
-                {difficulty === 1 && "Whole & Half notes only"}
-                {difficulty === 2 && "Quarter note pulse"}
-                {difficulty === 3 && "Eighth note subdivision"}
-                {difficulty === 4 && "Sixteenths & Syncopation"}
+            <p className="text-xs text-gray-500 mt-2 min-h-[40px]">
+                {difficulty === 1 && "Basic pulse. Whole and Half notes."}
+                {difficulty === 2 && "Quarter note movement."}
+                {difficulty === 3 && "Eighth note subdivisions."}
+                {difficulty === 4 && "Sixteenths and syncopated rhythms."}
             </p>
          </div>
 
@@ -120,14 +118,14 @@ const Controls: React.FC<ControlsProps> = ({
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            Re-Roll
+            Next Pattern
          </button>
       </div>
 
       <div className="mt-auto">
         <div className="text-xs text-gray-500 p-4 bg-gray-950 rounded border border-gray-800">
-            <h3 className="font-bold text-gray-400 mb-1">Math Engine</h3>
-            <p>Recursive integer partitioning generates all possible rhythmic combinations for the selected constraints.</p>
+            <h3 className="font-bold text-gray-400 mb-1">Library</h3>
+            <p>Selecting from curated, common-practice musical motifs.</p>
         </div>
       </div>
     </div>
